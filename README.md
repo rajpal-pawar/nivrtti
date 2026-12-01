@@ -107,8 +107,3 @@ pnpm audit --prod
 
 - **Pilot structure:** 1 line department across 3–5 districts for 8–12 weeks using de-identified historical CM Helpline 181 tickets followed by a shadow-mode officer trial against a department-supplied baseline.
 - **Known limitations:** Keyword + canonical concept classification without learned dense embeddings (disclosed transparently); zone-level aggregation can conflate nearby unrelated faults without asset IDs; browser session storage and process-local audit/cache rings are demo-scoped rather than multi-officer durable databases.
-
-## Acknowledgements
-
-- AI-assisted engineering workflow combining OpenAI Codex (V1 baseline) and Google Antigravity (V2 overhaul).
-- Adapts Arjun Mangarath's rubric-to-feature mapping, early vertical slice, and production verification workflow ([Make-Life-Vibe](https://github.com/arjunmangarath/Make-Life-Vibe)).
