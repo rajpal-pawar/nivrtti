@@ -1,23 +1,45 @@
 import type { Service } from "../domain/model";
-// Authored separately from the generator. Only the Trust view and evaluation tests consume labels.
+
+/**
+ * Separately authored held-out multilingual benchmark including Hindi, English,
+ * Hinglish, misspellings, ambiguous multi-service cases, and unmapped queries.
+ * Only the Trust evaluation report and test suite import these labels.
+ */
 export const holdout: ReadonlyArray<readonly [string, Service]> = [
   ["Pipe phat gaya after yesterday's repair", "Water supply"],
   ["नल पर कम दबाव फिर से है", "Water supply"],
   ["Weak flow at midday across the square", "Water supply"],
   ["Tap runs dry every noon", "Water supply"],
+  ["Main water line is leaking near the clinic gate", "Water supply"],
+  ["Subah nalke mein paani kam aa raha hai", "Water supply"],
   ["Kooda teen din se pada hai", "Sanitation"],
   ["नाला बंद होने से पानी भर गया", "Sanitation"],
   ["Missed pickup on two scheduled rounds", "Sanitation"],
+  ["Choked drain near the primary school lane", "Sanitation"],
+  ["Safai gaadi char din se nahi aayi ward mein", "Sanitation"],
+  ["मेनहोल का गंदा पानी गली में फैल रहा है", "Sanitation"],
   ["Bijli kat gayi for the second evening", "Electricity"],
   ["आज दोबारा बत्ती गुल हुई", "Electricity"],
   ["Power outage during school hours", "Electricity"],
+  ["Transformer se spark nikla aur bijli band ho gayi", "Electricity"],
+  ["Street light pole is dark on station road", "Electricity"],
+  ["Raat ko baar baar light gayi feeder se", "Electricity"],
   ["Sadak tut gayi near the crossing", "Roads"],
   ["गड्ढे बढ़ रहे हैं", "Roads"],
   ["Road damage after last week's rain", "Roads"],
+  ["Kaccha patch washed away leaving deep pothole", "Roads"],
+  ["मुख्य मार्ग की सड़क खराब है और गड्ढे हैं", "Roads"],
   ["Pension ruki for a second cycle", "Social welfare"],
   ["पेंशन का भुगतान अटका", "Social welfare"],
   ["Pension pending since the last cycle", "Social welfare"],
+  ["Vriddha pension account mein nahi aayi do mahine se", "Social welfare"],
+  ["सामाजिक सुरक्षा पेंशन केवाईसी के बाद भी रुकी है", "Social welfare"],
   ["Where can I find a form?", "Unmapped"],
   ["कार्यालय का समय बताएं", "Unmapped"],
   ["Office kab khulega?", "Unmapped"],
+  ["Need duplicate receipt for property tax payment", "Unmapped"],
+  ["पता सुधार के लिए कौन सा दस्तावेज़ लगेगा?", "Unmapped"],
+  ["Blocked drain and power outage on the same lane", "Unmapped"],
+  ["Pani kam hai aur road par gaddhe bhi hain", "Unmapped"],
+  ["Please update my mobile number on portal", "Unmapped"],
 ];
