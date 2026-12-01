@@ -33,7 +33,7 @@ export const reviewSchema = z
 export type Review = z.infer<typeof reviewSchema>;
 export const sessionKey = "nivrtti:synthetic-v1:ledger:1";
 export function readLedger(raw: string | null): Review[] {
-  if (!raw || raw.length > 200000) return [];
+  if (!raw || raw.length > 2_000_000) return [];
   try {
     const result = z.array(reviewSchema).max(500).safeParse(JSON.parse(raw));
     return result.success ? result.data : [];

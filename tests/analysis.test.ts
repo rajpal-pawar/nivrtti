@@ -158,6 +158,9 @@ describe("Pilot measures", () => {
     expect(bins.reduce((v, p) => v + p.echoes, 0)).toBe(a.echoes.length);
     expect(a.records.length).toBe(a.unique.length + a.duplicates.length);
   });
+  it("omits weeks outside an imported dataset’s observation period", () => {
+    expect(weekly(analyze([row(1, 0)], base + DAY, base))).toHaveLength(0);
+  });
   it("calculates macro F1 with false positives and false negatives", () => {
     expect(
       evaluate([

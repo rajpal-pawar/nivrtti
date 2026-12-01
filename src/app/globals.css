@@ -410,6 +410,11 @@ h1:focus {
   letter-spacing: -0.05em;
   margin: 0.25rem 0;
 }
+.metric strong.insufficient {
+  font-size: 1.38rem;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
 .metric small {
   font-size: 0.77rem;
 }

@@ -95,7 +95,11 @@ export function Metric({
           <Icon aria-hidden size={17} />
         </span>
       </div>
-      <strong>{value}</strong>
+      <strong
+        className={value === "Insufficient data" ? "insufficient" : undefined}
+      >
+        {value}
+      </strong>
       <small>{detail}</small>
     </div>
   );

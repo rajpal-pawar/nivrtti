@@ -45,15 +45,13 @@ test("local imports are redacted, isolated from Gemini and cleared by reload", a
   });
   await page.goto("/#explorer");
   await page.getByRole("button", { name: "Import CSV" }).click();
-  await page
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "fixture.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from(
-        exampleCsv().replace("at the public tap", "at test@example.org"),
-      ),
-    });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "fixture.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      exampleCsv().replace("at the public tap", "at test@example.org"),
+    ),
+  });
   await expect(page.getByText("Local CSV", { exact: true })).toBeVisible();
   await expect(
     page.getByText(/Low water pressure at \[email removed\]/),

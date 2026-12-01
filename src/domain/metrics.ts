@@ -10,7 +10,7 @@ export function weekly(data: Analysis, count = 12) {
       reports: data.unique.filter((r) => within(r.time)).length,
       echoes: data.echoes.filter((e) => within(e.later.time)).length,
     };
-  });
+  }).filter((week) => week.start >= data.start);
 }
 export function evaluate(fixtures: ReadonlyArray<readonly [string, Service]>) {
   const predictions = fixtures.map(([text, actual]) => ({

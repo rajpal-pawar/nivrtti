@@ -11,13 +11,23 @@ import {
 } from "lucide-react";
 import type { Analysis } from "../domain/clusters";
 import { weekly } from "../domain/metrics";
-import { dateLabel, percent } from "../domain/model";
+import { DAY, dateLabel, percent } from "../domain/model";
 import { ClusterTable, Metric } from "./ui";
 import { go } from "./navigation";
 
 export function TrendChart({ data }: { data: Analysis }) {
   const [weeks, setWeeks] = useState(12);
   const points = weekly(data, weeks);
+  if (points.length < 2)
+    return (
+      <section className="panel section-body">
+        <h2>Recurrence trend</h2>
+        <p>
+          Insufficient data. A trend needs at least two complete weeks of
+          reports.
+        </p>
+      </section>
+    );
   const ceiling = Math.max(
     10,
     Math.ceil(Math.max(...points.map((p) => p.reports)) / 4 / 5) * 20,
@@ -60,7 +70,7 @@ export function TrendChart({ data }: { data: Analysis }) {
         role="img"
         aria-label={
           "Weekly distinct reports and echoes for " +
-          weeks +
+          points.length +
           " weeks. Exact values in chart data."
         }
       >
@@ -132,6 +142,7 @@ export function TrendChart({ data }: { data: Analysis }) {
   );
 }
 export function Briefing({ data }: { data: Analysis }) {
+  const completeComparison = data.end - data.start + 1 >= 14 * DAY;
   const top = data.clusters[0];
   const emerging = data.clusters.filter((c) => c.trend.emerging);
   return (
@@ -161,8 +172,12 @@ export function Briefing({ data }: { data: Analysis }) {
         />
         <Metric
           label="Emerging alerts"
-          value={emerging.length}
-          detail="Current 7-day window"
+          value={completeComparison ? emerging.length : "Insufficient data"}
+          detail={
+            completeComparison
+              ? "Current 7-day window"
+              : "Two complete weeks required"
+          }
           icon={TrendingUp}
           tone="sand"
         />
@@ -237,7 +252,9 @@ export function Briefing({ data }: { data: Analysis }) {
           ))
         ) : (
           <p className="empty">
-            No cluster crossed the weekly alert threshold.
+            {completeComparison
+              ? "No cluster crossed the weekly alert threshold."
+              : "Insufficient history for a two-week comparison."}
           </p>
         )}
       </section>

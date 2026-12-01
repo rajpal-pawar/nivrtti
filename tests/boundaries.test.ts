@@ -96,24 +96,22 @@ describe("Synthetic-only assistant", () => {
   it("validates a structured provider response, reuses it and reports cache provenance", async () => {
     vi.stubEnv("GEMINI_API_KEY", "synthetic-test-key");
     vi.stubEnv("GEMINI_MODEL", "fixture-model");
-    const provider = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            candidates: [
-              {
-                content: {
-                  role: "model",
-                  parts: [{ text: JSON.stringify(fallback(top)) }],
-                },
-                finishReason: "STOP",
+    const provider = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                role: "model",
+                parts: [{ text: JSON.stringify(fallback(top)) }],
               },
-            ],
-          }),
-          { headers: { "Content-Type": "application/json" } },
-        ),
-      );
+              finishReason: "STOP",
+            },
+          ],
+        }),
+        { headers: { "Content-Type": "application/json" } },
+      ),
+    );
     const first = await assist(top.id),
       second = await assist(top.id);
     expect(first).toMatchObject({
