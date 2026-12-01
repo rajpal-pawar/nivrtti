@@ -2,34 +2,41 @@
   "name": "nivrtti",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "playwright test",
+    "format": "prettier --write src tests *.ts *.mts *.mjs"
   },
   "dependencies": {
     "@google/genai": "latest",
+    "lucide-react": "latest",
     "next": "^16",
+    "papaparse": "^5",
     "react": "^19",
     "react-dom": "^19",
-    "lucide-react": "latest",
-    "zod": "^4",
-    "papaparse": "^5"
+    "zod": "^4"
   },
   "devDependencies": {
+    "@playwright/test": "^1",
+    "@tailwindcss/postcss": "^4",
     "@types/node": "^24",
+    "@types/papaparse": "^5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/papaparse": "^5",
-    "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
-    "typescript": "~5.9.3",
-    "vitest": "^4",
     "eslint": "^9",
     "eslint-config-next": "^16",
-    "@playwright/test": "^1"
+    "prettier": "^3.10.1",
+    "tailwindcss": "^4",
+    "typescript": "~5.9.3",
+    "vitest": "^4"
   }
 }

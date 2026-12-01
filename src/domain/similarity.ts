@@ -3,7 +3,14 @@ import type { Report } from "./model";
 export function signature(record: Report) {
   const normalized = normalize(record.text);
   const issue = classify(normalized);
-  return { ...record, normalized, issue, tokens: new Set(normalized.split(" ")), time: Date.parse(record.createdAt), closure: record.resolvedAt ? Date.parse(record.resolvedAt) : null };
+  return {
+    ...record,
+    normalized,
+    issue,
+    tokens: new Set(normalized.split(" ")),
+    time: Date.parse(record.createdAt),
+    closure: record.resolvedAt ? Date.parse(record.resolvedAt) : null,
+  };
 }
 export type Signature = ReturnType<typeof signature>;
 export function lexical(a: Signature, b: Signature) {
