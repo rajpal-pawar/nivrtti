@@ -1,8 +1,18 @@
 # निवृत्ति · Nivrtti
 
-**Don’t resolve complaints. Resolve what causes them.**
+**Don't resolve complaints. Resolve what causes them.**
 
 Nivrtti helps Madhya Pradesh department officers investigate recurring service failures across CM Helpline 181 workflows. The public demo uses 384 fictional reports across Indore, Dewas, Ujjain, Bhopal and Gwalior. It makes no claim about actual departmental performance, citizen identities or officer conduct.
+
+**[Open the live officer workspace](https://nivrtti.ai.studio/)** · Public Google AI Studio deployment. The organizer approved alternative hosting for this submission.
+
+## P1 · Grievance Root-Cause Intelligence and Repeat-Complaint Prevention
+
+The chosen vertical is public-service management. The challenge asks for an analytics layer that detects recurring grievance patterns, identifies likely service-delivery root causes and recommends preventive interventions to department officers. Closing an individual ticket can hide a continuing service failure. Grievance DNA groups related evidence, Resolution Echo checks whether complaints returned after closure, and Prevention Ledger tracks the officer’s decision and subsequent recurrence.
+
+The Next.js and React workspace uses strict TypeScript, Tailwind CSS and Lucide. Pure domain modules compute counts in the browser. Zod validates the CSV and server boundaries, and a Next.js API route mediates Google Gen AI requests. Partitioned comparisons, memoized analysis, bounded imports and paginated records keep work proportional to the pilot dataset. [Requirement and test traceability](docs/REQUIREMENTS.md)
+
+**Live AI status.** The release owner reports unconfigured Gemini credentials. The public audit observed a labelled rule-based assessment and the diagnostic “Model unavailable or evidence validation failed.” This confirms a working fallback. The diagnostic alone cannot establish the credential state. Live Gemini inference remains unverified.
 
 ## Try the officer workflow
 
@@ -69,11 +79,11 @@ pnpm audit --prod
 
 For browser tests, start a built application on port 3181, install Playwright Chromium with `pnpm exec playwright install chromium` and run `pnpm test:browser`. Set `TEST_BASE_URL` for a different server or `PLAYWRIGHT_CHANNEL=msedge` to use an installed Edge browser.
 
-The 1 December 2026 local release check passed 50 Vitest cases, three production-browser workflows, ESLint, strict TypeScript and the standalone production build. The health endpoint returned HTTP 200. Automated WCAG A/AA scans of the seven initial views reported zero violations, and all seven fit a 390 px viewport. These checks do not substitute for a departmental accessibility review. The production dependency audit reported no known advisories at verification time.
+The 1 December 2026 release check passed 50 Vitest cases, three production-browser workflows, ESLint, strict TypeScript and the standalone production build. The health endpoint returned HTTP 200. Automated WCAG A/AA scans of the seven initial views reported zero violations, and all seven fit a 390 px viewport. These checks do not substitute for a departmental accessibility review. The production dependency audit reported no known advisories at verification time.
 
-With the default settings the synthetic briefing shows 384 reports, 23 duplicate candidates, 44 recurring clusters, 167 echoes and two emerging alerts. The repeat rate is 167/361 (46.3%). The held-out synthetic macro F1 rounds to 0.95. Live Gemini credentials and a public Cloud Run service were unavailable for this local check. Provider success and failure paths were exercised using controlled test responses.
+With the default settings the synthetic briefing shows 384 reports, 23 duplicate candidates, 44 recurring clusters, 167 echoes and two emerging alerts. The repeat rate is 167/361 (46.3%). The held-out synthetic macro F1 rounds to 0.95. The three browser workflows also passed anonymously on the Google AI Studio deployment. All seven public views opened and the health endpoint returned HTTP 200. The service does not expose a Git commit identifier. Provider success and failure paths were exercised using controlled test responses.
 
-## Cloud Run release
+## Optional Cloud Run deployment
 
 The Dockerfile builds a standalone Next.js server, copies static chunks, runs as the non-root Node user and binds to `0.0.0.0` on Cloud Run’s `PORT`. Production headers restrict framing, browser capabilities and network origins. API keys and build artifacts are excluded from the Docker and Cloud Build contexts.
 
@@ -95,6 +105,10 @@ Invoke-RestMethod "$serviceUrl/api/health"
 ```
 
 Open the returned URL without signing in and repeat the evidence-to-ledger workflow before submitting. A successful local build does not verify cloud permissions or public availability.
+
+## Planned pilot improvements
+
+A departmental pilot would require access control, governed storage, independently annotated departmental data and longitudinal validation. Consented speech transcription is outside this text-only release.
 
 ## Methodology credit
 
