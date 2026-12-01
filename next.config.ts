@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+
 const production = process.env.NODE_ENV === "production";
 const policy = [
   "default-src 'self'",
@@ -8,10 +9,12 @@ const policy = [
   "script-src 'self' 'unsafe-inline'" + (production ? "" : " 'unsafe-eval'"),
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
+  "media-src 'self' blob:",
   "connect-src 'self'" + (production ? "" : " ws:"),
   "form-action 'self'",
   "font-src 'self'",
 ].join("; ");
+
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -27,7 +30,7 @@ const config: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
           {
             key: "Permissions-Policy",
-            value: "microphone=(), camera=(), geolocation=()",
+            value: "microphone=(self), camera=(), geolocation=()",
           },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
@@ -35,4 +38,5 @@ const config: NextConfig = {
     ];
   },
 };
+
 export default config;
