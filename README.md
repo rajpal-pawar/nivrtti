@@ -7,6 +7,8 @@ Nivrtti is a preventive grievance intelligence workspace built for Madhya Prades
 - **Primary public deployment:** [`https://nivrtti.ai.studio/`](https://nivrtti.ai.studio/) (Google AI Studio — submitted public URL).
 - **Source repository:** [`https://github.com/rajpal-pawar/nivrtti`](https://github.com/rajpal-pawar/nivrtti) (single branch `main`).
 
+**V2 release audit, 1 December 2026.** The public URL still served the earlier workspace. Health returned HTTP 200 without V2 provider status, reasoning returned the taxonomy-v1 fallback, the audit endpoint returned 404, and a fictional audio upload returned 409. Basic review and closure persisted on reload. Two of the three V2 browser tests failed on the public site. Live Groq reasoning, Whisper transcription and V2 audit history require verification on the submitted deployment.
+
 ## Official problem statement alignment (P1)
 
 - **Proposed owner:** Public Service Management Department; CM Helpline 181; line departments.
@@ -92,10 +94,11 @@ pnpm audit --prod
 - **Automated checks verified after final edits:**
   - `eslint .`: passed (0 errors, 0 warnings).
   - `next typegen && tsc --noEmit`: passed.
-  - `vitest run`: 61/61 tests passed across `tests/analysis.test.ts` (34) and `tests/boundaries.test.ts` (27), covering multilingual discrimination, negative pairs, temporal echo boundaries, Groq strict structured output, HTTP 401/403/429/5xx/timeout handling, cache isolation, Gemini compatibility, consented STT validation/redaction, and ledger history.
+  - `vitest run`: 62/62 tests passed across `tests/analysis.test.ts` and `tests/boundaries.test.ts`, covering multilingual discrimination, negative pairs, temporal echo boundaries, Groq strict structured output, HTTP 401/403/429/5xx/timeout handling, cache isolation, Gemini compatibility, consented STT validation/redaction, and ledger history.
   - `next build --webpack`: production bundle compiled cleanly.
   - Standalone production server (`node .next/standalone/server.js`): `GET /api/health` returned HTTP `200`, security headers verified, and 3/3 Playwright workflows (`tests/browser/officer.spec.ts` using Edge) passed across `390px`, `768px`, `1280px`, and `1440px` viewports with zero horizontal overflow and single `<h1>`/`<main>`/`<nav>` landmarks per view.
   - `pnpm audit --prod`: 0 known production advisories.
+- **Accessibility audit:** axe found one nested-interactive violation in the local V2 geographic view. The other six initial V2 views had no findings under the selected WCAG A/AA rules. This scan does not certify accessibility.
 - **Unverified with live external API keys:** Because live `GROQ_API_KEY` credentials are configured separately by the release owner at deployment time, live Groq reasoning and Whisper transcription requests remain verified via controlled mock responses rather than live external API calls.
 
 ## Deployment (Google AI Studio primary; Cloud Run & Vercel portable)

@@ -159,7 +159,7 @@ export async function transcribeAudio(input: {
     form.append(
       "file",
       new Blob([bytes], { type: baseMime || "audio/wav" }),
-      file.name || `demo.${ext}`,
+      `demo.${ext}`,
     );
     form.append("model", cfg.sttModel);
     form.append("temperature", "0");
