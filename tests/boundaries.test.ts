@@ -284,6 +284,34 @@ describe("Synthetic-only assistant (Groq primary & Gemini fallback)", () => {
     expect((await post("x".repeat(385))).status).toBe(413);
     expect((await post("hi", "text/plain")).status).toBe(415);
   });
+
+  it("supports proxied x-forwarded-host same-origin requests and blocks cross-origin callers", async () => {
+    const proxied = await analysisPost(
+      new Request("http://127.0.0.1:8080/api/analysis", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://nivrtti.ai.studio",
+          "x-forwarded-host": "nivrtti.ai.studio",
+        },
+        body: JSON.stringify({ clusterId: top.id }),
+      }),
+    );
+    expect(proxied.status).toBe(200);
+
+    const crossOrigin = await analysisPost(
+      new Request("http://127.0.0.1:8080/api/analysis", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://evil.example",
+          "x-forwarded-host": "nivrtti.ai.studio",
+        },
+        body: JSON.stringify({ clusterId: top.id }),
+      }),
+    );
+    expect(crossOrigin.status).toBe(403);
+  });
 });
 
 describe("Consented speech-to-text boundary", () => {

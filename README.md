@@ -4,7 +4,7 @@
 
 Nivrtti is a preventive grievance intelligence workspace built for Madhya Pradesh Public Service Management Department and CM Helpline 181 line-department officers. Rather than treating citizen tickets as isolated classification tasks, Nivrtti groups recurring multilingual failures (**Grievance DNA**), flags complaints that return strictly after an earlier ticket closure (**Resolution Echo**), supports evidence-bounded officer investigation with server-side AI reasoning, and tracks human-reviewed preventive interventions (**Prevention Ledger**).
 
-- **Existing baseline public deployment:** [`https://nivrtti.ai.studio/`](https://nivrtti.ai.studio/) (organizer-approved Google AI Studio deployment of the V1 baseline; keep active until the updated Vercel deployment is independently verified).
+- **Primary public deployment:** [`https://nivrtti.ai.studio/`](https://nivrtti.ai.studio/) (Google AI Studio — submitted public URL).
 - **Source repository:** [`https://github.com/rajpal-pawar/nivrtti`](https://github.com/rajpal-pawar/nivrtti) (single branch `main`).
 
 ## Official problem statement alignment (P1)
@@ -98,10 +98,15 @@ pnpm audit --prod
   - `pnpm audit --prod`: 0 known production advisories.
 - **Unverified with live external API keys:** Because live `GROQ_API_KEY` credentials are configured separately by the release owner at deployment time, live Groq reasoning and Whisper transcription requests remain verified via controlled mock responses rather than live external API calls.
 
-## Deployment (Vercel & Cloud Run)
+## Deployment (Google AI Studio primary; Cloud Run & Vercel portable)
 
-- **Vercel:** Connect the public `main` branch of `rajpal-pawar/nivrtti` with Node.js 24.x, install command `pnpm install --frozen-lockfile`, build command `pnpm build`, and configure `AI_PROVIDER=groq`, `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-120b`, and `GROQ_STT_MODEL=whisper-large-v3-turbo` in Vercel Environment Variables (server-side only). After deployment, verify `/api/health` and the cluster assistant + voice demo workflows anonymously before submitting.
+- **Google AI Studio (Primary — `https://nivrtti.ai.studio/`):**
+  1. Open the existing Nivrtti project in Google AI Studio and pull the updated `main` branch using two-way GitHub sync.
+  2. Configure custom server-side secrets/environment variables in AI Studio: `AI_PROVIDER=groq`, `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-120b`, and `GROQ_STT_MODEL=whisper-large-v3-turbo`.
+  3. Republish the updated app to [`https://nivrtti.ai.studio/`](https://nivrtti.ai.studio/).
+  4. Verify in an unauthenticated browser window: `GET https://nivrtti.ai.studio/api/health` returns `reasoningConfigured: true` and `sttConfigured: true`; **Grievance DNA → Consult assistant** returns validated `Groq` reasoning; **Grievance explorer → Voice demo** works via microphone (where host permissions allow) or audio file upload; and **Impact and trust → Model & privacy audit trail** logs privacy-safe request metadata.
 - **Cloud Run compatibility:** Preserved via `Dockerfile` (`output: "standalone"`, port `8080`, non-root `node` user) and `.gcloudignore`.
+- **Vercel fallback:** If AI Studio fails to inject custom runtime secrets or execute the updated backend, deploy `main` on Vercel (`pnpm install --frozen-lockfile`, `pnpm build`, Node.js 24.x) with the same four server-side environment variables. No Vercel-specific packages or runtime bindings are required.
 
 ## Suggested departmental pilot & known limitations
 
