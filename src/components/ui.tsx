@@ -7,9 +7,10 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import type { Service } from "../domain/model";
 import type { Cluster } from "../domain/clusters";
+import type { Service } from "../domain/model";
 import { go } from "./navigation";
+
 export const serviceIcons: Record<Service, LucideIcon> = {
   "Water supply": Droplets,
   Sanitation: Trash2,
@@ -18,19 +19,22 @@ export const serviceIcons: Record<Service, LucideIcon> = {
   "Social welfare": HandCoins,
   Unmapped: Activity,
 };
+
 export function ServiceIcon({ service }: { service: Service }) {
   const Icon = serviceIcons[service];
   return (
-    <span className={"service-icon " + service.toLowerCase().split(" ")[0]}>
-      <Icon size={19} aria-hidden />
+    <span className="service-icon">
+      <Icon size={16} aria-hidden />
     </span>
   );
 }
+
 export function ClusterTable({ clusters }: { clusters: Cluster[] }) {
-  if (!clusters.length)
+  if (!clusters.length) {
     return (
       <p className="empty">No recurring patterns meet the current criteria.</p>
     );
+  }
   return (
     <div className="scroll">
       <table>
@@ -40,6 +44,7 @@ export function ClusterTable({ clusters }: { clusters: Cluster[] }) {
             <th>District</th>
             <th>Reports</th>
             <th>Echoes</th>
+            <th>Causal confidence</th>
             <th>Priority</th>
           </tr>
         </thead>
@@ -52,7 +57,8 @@ export function ClusterTable({ clusters }: { clusters: Cluster[] }) {
                   <span>
                     <strong>{c.issue.title}</strong>
                     <small>
-                      {c.issue.service} · {c.locality}
+                      {c.issue.service} · {c.locality} ·{" "}
+                      {c.dnaSummary.subtypeLabel}
                     </small>
                   </span>
                 </button>
@@ -60,6 +66,20 @@ export function ClusterTable({ clusters }: { clusters: Cluster[] }) {
               <td>{c.district}</td>
               <td>{c.rows.length}</td>
               <td>{c.echoes.length}</td>
+              <td>
+                <span
+                  className={
+                    "pill " +
+                    (c.causalConfidence === "Moderate"
+                      ? "indigo"
+                      : c.causalConfidence === "Circumstantial"
+                        ? "amber"
+                        : "neutral")
+                  }
+                >
+                  {c.causalConfidence}
+                </span>
+              </td>
               <td>
                 <span
                   className={"pill " + (c.score >= 65 ? "amber" : "neutral")}
@@ -74,29 +94,26 @@ export function ClusterTable({ clusters }: { clusters: Cluster[] }) {
     </div>
   );
 }
+
 export function Metric({
   label,
   value,
   detail,
-  icon: Icon,
-  tone = "",
 }: {
   label: string;
   value: string | number;
   detail: string;
-  icon: LucideIcon;
-  tone?: string;
 }) {
   return (
     <div className="metric">
       <div className="metric-label">
         <span>{label}</span>
-        <span className={"metric-icon " + tone}>
-          <Icon aria-hidden size={17} />
-        </span>
       </div>
       <strong
-        className={value === "Insufficient data" ? "insufficient" : undefined}
+        className={
+          "metric-value" +
+          (value === "Insufficient data" ? " insufficient" : "")
+        }
       >
         {value}
       </strong>

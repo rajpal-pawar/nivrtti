@@ -2,114 +2,113 @@
 
 **Don't resolve complaints. Resolve what causes them.**
 
-Nivrtti helps Madhya Pradesh department officers investigate recurring service failures across CM Helpline 181 workflows. The public demo uses 384 fictional reports across Indore, Dewas, Ujjain, Bhopal and Gwalior. It makes no claim about actual departmental performance, citizen identities or officer conduct.
+Nivrtti is a preventive grievance intelligence workspace built for Madhya Pradesh Public Service Management Department and CM Helpline 181 line-department officers. Rather than treating citizen tickets as isolated classification tasks, Nivrtti groups recurring multilingual failures (**Grievance DNA**), flags complaints that return strictly after an earlier ticket closure (**Resolution Echo**), supports evidence-bounded officer investigation with server-side AI reasoning, and tracks human-reviewed preventive interventions (**Prevention Ledger**).
 
-**[Open the live officer workspace](https://nivrtti.ai.studio/)** · Public Google AI Studio deployment. The organizer approved alternative hosting for this submission.
+- **Existing baseline public deployment:** [`https://nivrtti.ai.studio/`](https://nivrtti.ai.studio/) (organizer-approved Google AI Studio deployment of the V1 baseline; keep active until the updated Vercel deployment is independently verified).
+- **Source repository:** [`https://github.com/rajpal-pawar/nivrtti`](https://github.com/rajpal-pawar/nivrtti) (single branch `main`).
 
-## P1 · Grievance Root-Cause Intelligence and Repeat-Complaint Prevention
+## Official problem statement alignment (P1)
 
-The chosen vertical is public-service management. The challenge asks for an analytics layer that detects recurring grievance patterns, identifies likely service-delivery root causes and recommends preventive interventions to department officers. Closing an individual ticket can hide a continuing service failure. Grievance DNA groups related evidence, Resolution Echo checks whether complaints returned after closure, and Prevention Ledger tracks the officer’s decision and subsequent recurrence.
+- **Proposed owner:** Public Service Management Department; CM Helpline 181; line departments.
+- **Problem:** Build an analytics layer that detects recurring grievance patterns, identifies likely service-delivery root causes, and recommends preventive interventions to department officers so repeat complaints decline.
+- **Context:** CM Helpline 181 operates as a major state grievance channel; actual departmental baseline volumes must be supplied by the department during a pilot. This demo uses a seeded 384-report synthetic corpus across Indore, Dewas, Ujjain, Bhopal, and Gwalior.
 
-The Next.js and React workspace uses strict TypeScript, Tailwind CSS and Lucide. Pure domain modules compute counts in the browser. Zod validates the CSV and server boundaries, and a Next.js API route mediates Google Gen AI requests. Partitioned comparisons, memoized analysis, bounded imports and paginated records keep work proportional to the pilot dataset. [Requirement and test traceability](docs/REQUIREMENTS.md)
+## Core capabilities & architecture
 
-**Live AI status.** The release owner reports unconfigured Gemini credentials. The public audit observed a labelled rule-based assessment and the diagnostic “Model unavailable or evidence validation failed.” This confirms a working fallback. The diagnostic alone cannot establish the credential state. Live Gemini inference remains unverified.
+### Module boundaries
 
-## Try the officer workflow
+- **`src/domain/`** (pure TypeScript, React-free and provider-free):
+  - `model.ts`: Enumerated Madhya Pradesh districts, services, localities, departments, statuses, and deterministic UTC date/rate formatting.
+  - `taxonomy.ts`: Unicode-normalized (`NFKC`) Hindi, English, and Hinglish phrase, canonical concept, failure-subtype, and infrastructure-asset extraction with ambiguity detection (ties or multi-service reports remain `Unmapped`).
+  - `similarity.ts`: Discriminative similarity combining canonical concept overlap (`0.36`), subtype compatibility (`+0.18` / `-0.24`), asset cue alignment (`+0.08` / `-0.20`), landmark context (`+0.06`), and lexical + character-trigram overlap (`0.14`) atop a `0.22` base issue score—removing the earlier `0.72` base floor so unrelated failures in the same service category do not match automatically. Exposes 5 distinct relationships (`Exact duplicate`, `Near-duplicate`, `Post-resolution echo`, `Recurring service failure`, `Related independent report`).
+  - `echo.ts`: Exact/near-duplicate exclusion (`<= 6h`) and strict post-closure Resolution Echo matching (`days > 0` and `<= windowDays`, non-reopened, matching most recent qualifying `Resolved` anchor, returning human-readable `reasons`).
+  - `clusters.ts`: Decomposed episode builder, deterministic triage weights (`volume`, `recurrence`, `reopening`, `trend`), Grievance DNA cluster summary, and explicit **Causal Confidence** (`Moderate`, `Circumstantial`, `Low`) separated from triage priority.
+  - `trends.ts`, `metrics.ts`, `geography.ts`, `ledger.ts`, `privacy.ts`, `reasoning.ts`: Weekly emergence alerts, held-out macro F1/precision/recall, verified WGS84 coordinate projection, closed-loop review history and 7-day before/after monitoring, regex PII redaction, and strict Zod reasoning envelopes.
+- **`src/data/`**:
+  - `synthetic.ts`: Deterministic seeded corpus (`seed = 181`, 384 reports across 12 weeks ending 29 November 2026).
+  - `evaluation.ts`: Separately authored 36-case held-out multilingual benchmark (Hindi, English, Hinglish, misspellings, ambiguous multi-service cases, and unmapped queries). Never used to tune classifier weights.
+  - `import.ts`: Strict CSV parser (`<= 256 KiB`, `<= 500` rows, formula-escaped export, regex PII redaction, atomic rejection on invalid rows).
+- **`src/server/` & `src/app/api/`**:
+  - `ai/config.ts`, `ai/types.ts`, `ai/prompt.ts`, `ai/cache.ts`, `ai/rateLimit.ts`, `ai/audit.ts`, `ai/providers/groq.ts`, `ai/providers/gemini.ts`, `assistant.ts`: Provider-agnostic server reasoning orchestration. Uses Groq (`https://api.groq.com/openai/v1/chat/completions`, default `openai/gpt-oss-120b`) with strict JSON Schema structured outputs (`strict: true`, `reasoning_effort: "low"` for `gpt-oss` models), independent local Zod + citation scope validation, bounded LRU cache (`200` entries keyed by dataset, analysis, provider, model, prompt, schema, focus, and cluster ID), process-local rate/concurrency limiter (`8/min`, `2` concurrent), bounded retry (`1` retry only on transient `502/503/504`/network failure, zero retry on `401/403/429`), and privacy-safe audit ring buffer (`100` entries). Preserves Gemini as a secondary adapter (`AI_PROVIDER=gemini`) and falls back visibly to `Rule-based` (`taxonomy-v2`).
+  - `transcribe.ts` & `api/transcribe/route.ts`: Consented Groq Whisper STT (`https://api.groq.com/openai/v1/audio/transcriptions`, `whisper-large-v3-turbo`), enforcing server-side consent verification, `<= 3 MiB` limit, extension + magic-byte file signature checks, PII redaction before returning text, and zero persistence or audio/transcript logging.
+  - `api/analysis/route.ts`, `api/audit/route.ts`, `api/health/route.ts`: Same-origin checks, bounded bodies, Node.js runtime (`maxDuration = 15`), non-secret status and audit endpoints.
+- **`src/components/`**:
+  - `useWorkspaceData.ts`, `Workspace.tsx`, `Briefing.tsx`, `Explorer.tsx`, `VoiceImportPanel.tsx`, `ClusterDetail.tsx`, `Echo.tsx`, `Geography.tsx`, `Ledger.tsx`, `Trust.tsx`, `ui.tsx`, `navigation.ts`, `session.ts`.
 
-1. Open **Prevention briefing** and choose **Review evidence** on the priority signal. The district selector applies across the workspace. The chart exposes its weekly values in a table.
-2. In **Grievance DNA**, inspect the reports, score breakdown, working hypothesis and verification steps. Evidence chips focus the cited report. **Consult assistant** requests a structured assessment of that synthetic cluster.
-3. Open **Resolution Echo** to inspect earlier closures alongside subsequent complaints. Change the recurrence window to see how the counts respond.
-4. Choose **Record officer review** on a cluster. Accept, reject or revise the proposal, record a feedback reason and set the intervention status. The ledger retains the assessment on which the decision was based.
-5. For a retrospective synthetic trial, use **18 November 2026** as the effective date of a started or closed intervention. Inspect the two seven-day echo counts. A date too close to either dataset boundary gives an insufficient-data result. Timing alone cannot establish causation.
-6. **Impact and trust** shows the resulting acceptance and closure rates. **Geographic intelligence** compares districts using a labelled schematic and accessible table. **Grievance explorer** supports text, language, service and status filters.
+## Multilingual, reasoning, voice, and geospatial details
 
-## Run locally
+1. **Groq AI reasoning & contextual officer assistant:** In **Grievance DNA**, officers can run **Consult assistant** or click contextual investigation prompts (*Why is this issue recurring?*, *What evidence supports this hypothesis?*, *Could there be an alternative cause?*, *What should the department verify first?*, *Which preventive intervention fits?*, *How should its effectiveness be measured?*) bound exclusively to the selected synthetic cluster and up to 8 redacted evidence excerpts. The LLM never calculates counts or metrics, and fallback assessments are always labeled `Rule-based · taxonomy-v2`.
+2. **Consented Speech-to-Text:** In **Grievance explorer → Voice demo**, users must check an explicit demonstration consent box before uploading audio (`WAV`, `MP3`, `WebM`, `OGG`, `M4A`, `FLAC`, `<= 3 MiB`) or recording a short microphone clip (up to 45s, with file upload remaining operable if mic permissions fail). Transcribed text is redacted, placed into an editable review box, and added to tab memory only after officer confirmation. A consent checkbox alone does not make a real government audio workflow compliant; production use requires legal basis, retention controls, and governed infrastructure.
+3. **Geospatial intelligence:** Plots Indore (`22.7196°N, 75.8577°E`), Dewas (`22.9659°N, 76.0553°E`), Ujjain (`23.1824°N, 75.7764°E`), Bhopal (`23.2547°N, 77.4029°E`), and Gwalior (`26.2298°N, 78.1734°E`) using calibrated `cos(24.2°N)` projection, a `100 km` scale bar, clickable district nodes, and an accessible coordinate table. Administrative polygons are intentionally omitted rather than approximated.
+4. **Prevention Ledger:** Retains cluster ID, basis assessment, officer decision (`Accepted`, `Revised`, `Rejected`), feedback reason, revised plan, assigned service role, field verification outcome, effective/target dates, redacted notes, timestamped `history[]` revisions, historical session context for matching service issues, and 7-day before/after echo checks.
 
-Use Node.js 24 and pnpm 11.25.0. From the repository root run the following commands.
+## Evaluation & observed verification metrics
+
+Running the deterministic domain engine against the 384-report synthetic corpus (`seed = 181`, 12 weeks ending 29 November 2026) and 36-case held-out multilingual benchmark produces:
+
+- **Synthetic corpus counts:** 384 reports, 23 duplicate candidates, 361 distinct reports, 44 recurring clusters, 161 Resolution Echoes (`44.6%` repeat rate), and 2 emerging weekly alerts.
+- **Held-out multilingual evaluation:** Macro F1 `0.85` (Precision `0.90`, Recall `0.83`, `30/36` exact matches across `Water supply`, `Sanitation`, `Electricity`, `Roads`, `Social welfare`, and `Unmapped`), disclosed with full per-service TP/FP/FN breakdown in **Impact and trust**.
+- **Domain processing time:** `81.50 ms` measured via Vitest (`tests/analysis.test.ts`) to generate and analyze all 384 synthetic reports.
+- **Disclosure:** All demo records and held-out fixtures are synthetic. Synthetic before/after echo reductions demonstrate monitoring mechanics and do not prove causal government impact.
+
+## Responsible AI & security boundaries
+
+- Server-side credentials only (`GROQ_API_KEY`, `GEMINI_API_KEY`; no `NEXT_PUBLIC_*` secrets).
+- Imported CSV text and consented demo voice transcripts remain in browser tab memory and are never transmitted to `/api/analysis`.
+- Untrusted citizen text is truncated, redacted (`redact()`), and wrapped as quoted data with prompt-injection instructions; cited IDs are verified against supplied cluster IDs.
+- Regex redaction catches common phone numbers, emails, PAN-like IDs, URLs, and Devanagari digits, but cannot guarantee complete removal of names or street addresses.
+- Process-local rate limiting and bounded in-memory caching protect individual Node/serverless workers, not globally across scaled multi-instance serverless containers.
+- Zero automated adverse action against complainants or officers; all recommendations require human officer verification.
+
+## Run locally & environment variables
+
+Requires Node.js 24 (`>=24 <25` engine target; also verified locally on Node v26.14.0) and `pnpm` (`11.25.0`):
 
 ```sh
-npm install --global pnpm@11.25.0
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://localhost:3000`. The demo can run entirely with rule-based analysis. To enable Gemini, copy `.env.example` to `.env.local`, set a server-side `GEMINI_API_KEY` and select a structured-output model available to your Google project with `GEMINI_MODEL`. Restart the server after configuration changes. Production secrets belong in a managed secret store.
+Copy `.env.example` to `.env.local` (gitignored) and supply server-side secrets:
 
-## How the evidence is calculated
+```env
+AI_PROVIDER=groq
+GROQ_API_KEY=<your-groq-api-key>
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_STT_MODEL=whisper-large-v3-turbo
+```
 
-| Signal | Rule |
-| --- | --- |
-| Grievance DNA | Unicode-normalized Hindi, English and Hinglish phrases map to five services and seven issue types. Unrecognised or tied matches stay unmapped. The input department is metadata, excluded from prediction. |
-| Duplicate candidate | Within the same district, zone and issue partition, exact normalized text or token Jaccard similarity of at least 0.85 within six hours. Later candidates remain visible in the explorer and leave the distinct-report denominator. |
-| Recurring cluster | At least two distinct reports sharing an issue and locality, separated into episodes after more than 28 inactive days. These reports can remain independent even if closely related. |
-| Resolution Echo | A later distinct report matches the most recent qualifying resolved case in its partition. Filing must be strictly after closure and within the inclusive recurrence window (default 21 days). A reopened report is a separate signal. |
-| Similarity | A matching issue contributes 0.72 and token Jaccard contributes up to 0.28. The default 0.72 threshold permits cross-language taxonomy matches. The method uses lexical evidence and a hand-authored taxonomy. |
-| Emerging alert | Compare two complete adjacent seven-day windows. The recent window needs at least four reports, at least twice the prior count, and an increase of three or more. |
-| Priority | Two points per distinct report capped at 30, five per echo capped at 35, five per reopening capped at 15, and 20 for a current trend alert. The detail view exposes every component. |
-
-The generator uses seed 181 and fixed UTC timestamps over twelve weeks ending 29 November 2026. The synthetic observation period is known. For CSVs, the first filing and the last filing or closure bound the assumed observation period. Missing source records can bias every measure. Zone-level matches can conflate unrelated faults.
-
-**Evaluation.** Macro F1 uses 19 separately authored held-out multilingual fixtures including an unmapped class. Repeat rate uses distinct later reports with echoes divided by all distinct reports. Alert latency measures the elapsed time from the first report in the current weekly burst to the report that first crossed the threshold. Acceptance uses accepted reviews divided by all reviewed clusters. Closure uses closed interventions divided by accepted and revised interventions. A future departmental pilot should use separately annotated historical data, a department-supplied baseline and an 8–12 week shadow trial across 3–5 districts.
-
-## Data boundaries and generative AI
-
-The explorer provides a downloadable example with the strict import schema. Supported fields are `id,district,locality,language,department,text,status,createdAt,resolvedAt`. Use fictional or de-identified pseudonymous IDs, enumerated districts and zones, ISO timestamps with timezone, and an empty closure for open cases. The parser rejects unknown or missing columns, malformed rows, repeated IDs, invalid dates, inconsistent case status, files over 256 KiB and more than 500 records. One invalid row rejects the import and preserves the current dataset.
-
-Imported text and reviews stay in tab memory. The synthetic ledger uses session storage and contains structured decisions and the associated synthetic assessment. Reload restores synthetic decisions. Use **Clear review decisions** to erase the register or **Return to synthetic demo** to discard imported records. These mechanisms provide a demonstration workflow. A multi-officer pilot needs authentication, a governed store, retention controls and an independent audit trail. Regex redaction cannot guarantee anonymization. Remove names, addresses and identifiable free text before import. The application does not collect speech.
-
-Codex assisted with implementation and test authoring. Runtime generative reasoning uses the server-side Google Gen AI SDK. The endpoint accepts only a server-owned synthetic cluster ID. It reconstructs up to eight evidence records, redacts and truncates each excerpt, treats the text as untrusted, and validates the output schema and cited IDs. A validated output includes a hypothesis, alternatives, limitations, verification steps, proposed interventions and success indicators. Counts always come from the domain engine.
-
-Each model instance permits up to five new calls per minute and two concurrent generations, with an eight-second HTTP timeout and one attempt. Identical in-flight requests coalesce. Validated results are cached by dataset version, analysis version, model and cluster for the process lifetime. Successful model generations log the model, synthetic IDs, timestamp and an output digest. Errors, quota limits and missing credentials produce a visibly labelled rule-based assessment. Imported data and non-default recurrence windows use local reasoning.
-
-## Source layout and checks
-
-- `src/domain/` contains classification, similarity, clustering, echoes, trends, evaluation, review state and reasoning validation.
-- `src/data/` contains reproducible generation, independent evaluation fixtures and bounded CSV import.
-- `src/server/` and `src/app/api/` implement Gemini, the bounded analysis route and health checks.
-- `src/components/` contains the seven officer views, shared filters and session-local workflow.
-- `tests/` covers domain and API boundaries. `tests/browser/` follows the production officer workflow, CSV isolation and mobile navigation.
+## Verification commands & observed results
 
 ```sh
-pnpm test
 pnpm lint
 pnpm typecheck
+pnpm test
 pnpm build
+pnpm test:browser   # With built server on http://127.0.0.1:3181
 pnpm audit --prod
 ```
 
-For browser tests, start a built application on port 3181, install Playwright Chromium with `pnpm exec playwright install chromium` and run `pnpm test:browser`. Set `TEST_BASE_URL` for a different server or `PLAYWRIGHT_CHANNEL=msedge` to use an installed Edge browser.
+- **Automated checks verified after final edits:**
+  - `eslint .`: passed (0 errors, 0 warnings).
+  - `next typegen && tsc --noEmit`: passed.
+  - `vitest run`: 61/61 tests passed across `tests/analysis.test.ts` (34) and `tests/boundaries.test.ts` (27), covering multilingual discrimination, negative pairs, temporal echo boundaries, Groq strict structured output, HTTP 401/403/429/5xx/timeout handling, cache isolation, Gemini compatibility, consented STT validation/redaction, and ledger history.
+  - `next build --webpack`: production bundle compiled cleanly.
+  - Standalone production server (`node .next/standalone/server.js`): `GET /api/health` returned HTTP `200`, security headers verified, and 3/3 Playwright workflows (`tests/browser/officer.spec.ts` using Edge) passed across `390px`, `768px`, `1280px`, and `1440px` viewports with zero horizontal overflow and single `<h1>`/`<main>`/`<nav>` landmarks per view.
+  - `pnpm audit --prod`: 0 known production advisories.
+- **Unverified with live external API keys:** Because live `GROQ_API_KEY` credentials are configured separately by the release owner at deployment time, live Groq reasoning and Whisper transcription requests remain verified via controlled mock responses rather than live external API calls.
 
-The 1 December 2026 release check passed 50 Vitest cases, three production-browser workflows, ESLint, strict TypeScript and the standalone production build. The health endpoint returned HTTP 200. Automated WCAG A/AA scans of the seven initial views reported zero violations, and all seven fit a 390 px viewport. These checks do not substitute for a departmental accessibility review. The production dependency audit reported no known advisories at verification time.
+## Deployment (Vercel & Cloud Run)
 
-With the default settings the synthetic briefing shows 384 reports, 23 duplicate candidates, 44 recurring clusters, 167 echoes and two emerging alerts. The repeat rate is 167/361 (46.3%). The held-out synthetic macro F1 rounds to 0.95. The three browser workflows also passed anonymously on the Google AI Studio deployment. All seven public views opened and the health endpoint returned HTTP 200. The service does not expose a Git commit identifier. Provider success and failure paths were exercised using controlled test responses.
+- **Vercel:** Connect the public `main` branch of `rajpal-pawar/nivrtti` with Node.js 24.x, install command `pnpm install --frozen-lockfile`, build command `pnpm build`, and configure `AI_PROVIDER=groq`, `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-120b`, and `GROQ_STT_MODEL=whisper-large-v3-turbo` in Vercel Environment Variables (server-side only). After deployment, verify `/api/health` and the cluster assistant + voice demo workflows anonymously before submitting.
+- **Cloud Run compatibility:** Preserved via `Dockerfile` (`output: "standalone"`, port `8080`, non-root `node` user) and `.gcloudignore`.
 
-## Optional Cloud Run deployment
+## Suggested departmental pilot & known limitations
 
-The Dockerfile builds a standalone Next.js server, copies static chunks, runs as the non-root Node user and binds to `0.0.0.0` on Cloud Run’s `PORT`. Production headers restrict framing, browser capabilities and network origins. API keys and build artifacts are excluded from the Docker and Cloud Build contexts.
+- **Pilot structure:** 1 line department across 3–5 districts for 8–12 weeks using de-identified historical CM Helpline 181 tickets followed by a shadow-mode officer trial against a department-supplied baseline.
+- **Known limitations:** Keyword + canonical concept classification without learned dense embeddings (disclosed transparently); zone-level aggregation can conflate nearby unrelated faults without asset IDs; browser session storage and process-local audit/cache rings are demo-scoped rather than multi-officer durable databases.
 
-For a local container smoke test where Docker is available, run:
+## Acknowledgements
 
-```sh
-docker build -t nivrtti .
-docker run --rm -p 3181:8080 nivrtti
-```
-
-After owner approval for a billing-enabled project, the following PowerShell commands deploy a public source build and verify the returned URL. The Cloud Run, Cloud Build and Artifact Registry APIs and build permissions are prerequisites. Public invocation requires the chosen project’s policy to permit it. Source deployment can create an Artifact Registry repository. [Google Cloud source deployment documentation](https://cloud.google.com/run/docs/deploying-source-code)
-
-```powershell
-$projectId = 'YOUR_APPROVED_PROJECT_ID'
-gcloud run deploy nivrtti --source . --project $projectId --region asia-south1 --allow-unauthenticated --min-instances 0 --max-instances 1 --memory 512Mi --cpu 1 --timeout 30s
-$serviceUrl = gcloud run services describe nivrtti --project $projectId --region asia-south1 --format='value(status.url)'
-Invoke-RestMethod "$serviceUrl/api/health"
-(Invoke-WebRequest $serviceUrl).StatusCode
-```
-
-Open the returned URL without signing in and repeat the evidence-to-ledger workflow before submitting. A successful local build does not verify cloud permissions or public availability.
-
-## Planned pilot improvements
-
-A departmental pilot would require access control, governed storage, independently annotated departmental data and longitudinal validation. Consented speech transcription is outside this text-only release.
-
-## Methodology credit
-
-The project adapts Arjun Mangarath’s rubric-to-feature mapping, early vertical slice and production verification workflow. The application implementation and synthetic fixtures were created for this brief. [Make-Life-Vibe](https://github.com/arjunmangarath/Make-Life-Vibe)
+- AI-assisted engineering workflow combining OpenAI Codex (V1 baseline) and Google Antigravity (V2 overhaul).
+- Adapts Arjun Mangarath's rubric-to-feature mapping, early vertical slice, and production verification workflow ([Make-Life-Vibe](https://github.com/arjunmangarath/Make-Life-Vibe)).

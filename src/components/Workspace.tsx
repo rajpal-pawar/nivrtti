@@ -1,11 +1,6 @@
 "use client";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Building2,
   CalendarDays,
@@ -18,15 +13,10 @@ import {
   PanelLeftClose,
   ShieldCheck,
 } from "lucide-react";
-import { synthetic, START, END } from "../data/synthetic";
-import { observation } from "../data/import";
-import { analyze } from "../domain/clusters";
+import { dateLabel, DISTRICTS } from "../domain/model";
 import { defaults } from "../domain/echo";
-import { dateLabel, DISTRICTS, type Report } from "../domain/model";
-import type { Envelope } from "../domain/reasoning";
-import { readLedger, type Review } from "../domain/ledger";
 import { navigation, go, getRoute, listen, type View } from "./navigation";
-import { listenLedger, sessionSnapshot, storeReviews } from "./session";
+import { useWorkspaceData } from "./useWorkspaceData";
 import { Briefing } from "./Briefing";
 import { Explorer } from "./Explorer";
 import { ClusterTable } from "./ui";
@@ -35,78 +25,62 @@ import { Echo } from "./Echo";
 import { Ledger } from "./Ledger";
 import { Geography } from "./Geography";
 import { Trust } from "./Trust";
-const demo = synthetic();
+
 const descriptions: Record<View, string> = {
   briefing:
-    "Recurring service failures and the interventions that warrant attention.",
+    "Recurring service failures, Resolution Echoes and priority interventions requiring officer review.",
   explorer:
-    "Search multilingual reports and inspect the records behind each signal.",
-  dna: "Trace recurring patterns to their service, locality and supporting evidence.",
-  echo: "Inspect grievances that returned after an earlier case was marked resolved.",
+    "Search multilingual reports, import de-identified CSVs or trial consented demonstration audio.",
+  dna: "Trace recurring patterns to canonical concepts, failure subtypes and bounded evidence records.",
+  echo: "Inspect grievances that returned strictly after an earlier case was marked resolved.",
   geography:
-    "Compare the geographic concentration of recurring service failures.",
+    "Compare district recurrence patterns using verified WGS84 district-center coordinates.",
   ledger:
-    "Review hypotheses, record interventions and monitor subsequent recurrence.",
+    "Record officer decisions, service roles, verification outcomes and before/after recurrence checks.",
   trust:
-    "Inspect evaluation measures, privacy controls and the limits of the evidence.",
+    "Inspect evaluation denominators, held-out classification F1, before/after impact and model audit logs.",
 };
-const serverRoute = () => "",
-  serverLedger = () => null;
+
+const serverRoute = () => "";
+
 export default function Workspace() {
-  const route = useSyncExternalStore(listen, getRoute, serverRoute),
-    [viewId, clusterId] = route.split("/");
-  const item = navigation.find((n) => n.id === viewId) ?? navigation[0],
-    view = item.id;
-  const [mobile, setMobile] = useState(false),
-    [district, setDistrict] = useState(""),
-    [days, setDays] = useState(defaults.windowDays);
-  const [imported, setImported] = useState<Report[] | null>(null),
-    [privateReviews, setPrivateReviews] = useState<Review[]>([]),
-    [storageWarning, setStorageWarning] = useState(false);
-  const [handoff, setHandoff] = useState<{
-    id: string;
-    assessment: Envelope;
-  } | null>(null);
-  const snapshot = useSyncExternalStore(
-    listenLedger,
-    sessionSnapshot,
-    serverLedger,
-  );
-  const stored = useMemo(() => readLedger(snapshot), [snapshot]),
-    reviews = imported ? privateReviews : stored;
-  const data = useMemo(() => {
-    const records = imported ?? demo;
-    const time = imported ? observation(records) : { start: START, end: END };
-    return analyze(
-      records.filter((r) => !district || r.district === district),
-      time.end,
-      time.start,
-      { ...defaults, windowDays: days },
-    );
-  }, [imported, district, days]);
+  const route = useSyncExternalStore(listen, getRoute, serverRoute);
+  const [viewId, clusterId] = route.split("/");
+  const item = navigation.find((n) => n.id === viewId) ?? navigation[0];
+  const view = item.id;
+
+  const [mobile, setMobile] = useState(false);
+  const {
+    district,
+    setDistrict,
+    days,
+    setDays,
+    imported,
+    localSource,
+    data,
+    reviews,
+    storageWarning,
+    handoff,
+    setHandoff,
+    saveReview,
+    replaceDataset,
+    appendLocalReport,
+    resetReviews,
+  } = useWorkspaceData();
+
   const selected = data.clusters.find((c) => c.id === clusterId);
   const inScope = reviews.filter((r) =>
     data.clusters.some((c) => c.id === r.clusterId),
   );
   const title = useRef<HTMLHeadingElement>(null);
+
   useEffect(() => {
     if (route) {
       title.current?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
   }, [route]);
-  function save(r: Review) {
-    const next = [r, ...reviews.filter((x) => x.clusterId !== r.clusterId)];
-    if (imported) setPrivateReviews(next);
-    else setStorageWarning(!storeReviews(next));
-  }
-  function changeData(rows: Report[] | null) {
-    setHandoff(null);
-    setImported(rows);
-    setPrivateReviews([]);
-    setDistrict("");
-    setDays(defaults.windowDays);
-  }
+
   return (
     <div className="shell">
       <a
@@ -119,12 +93,13 @@ export default function Workspace() {
       >
         Skip to content
       </a>
+
       <aside className={"sidebar" + (mobile ? " open" : "")}>
         <div className="brand">
           <div className="brand-mark">
-            <Fingerprint size={32} strokeWidth={1.5} />
+            <Fingerprint size={22} strokeWidth={1.75} aria-hidden />
           </div>
-          <div>
+          <div className="brand-text">
             <strong>Nivrtti</strong>
             <span lang="hi">निवृत्ति</span>
           </div>
@@ -136,13 +111,13 @@ export default function Workspace() {
             <PanelLeftClose size={18} />
           </button>
         </div>
-        <div className="side-rule" />
+
         <nav aria-label="Workspace navigation">
           {navigation.map((n, i) => (
             <div key={n.id}>
               {(i === 0 || i === 5) && (
                 <p className="nav-group">
-                  {i === 0 ? "Intelligence" : "Governance"}
+                  {i === 0 ? "Analytics" : "Governance"}
                 </p>
               )}
               <a
@@ -151,22 +126,24 @@ export default function Workspace() {
                 className={"nav-link" + (n.id === view ? " active" : "")}
                 onClick={() => setMobile(false)}
               >
-                <n.icon size={18} />
+                <n.icon size={17} aria-hidden />
                 {n.title}
               </a>
             </div>
           ))}
         </nav>
+
         <div className="side-bottom">
           <div className="office-icon">
-            <Building2 size={18} />
+            <Building2 size={16} aria-hidden />
           </div>
           <div>
             <strong>Officer workspace</strong>
-            <small>Madhya Pradesh</small>
+            <small>Madhya Pradesh · CM Helpline 181</small>
           </div>
         </div>
       </aside>
+
       <div className="canvas">
         <header className="topbar">
           <button
@@ -177,73 +154,86 @@ export default function Workspace() {
           >
             <Menu size={20} />
           </button>
+
           <div className="breadcrumb">
             <strong className="mobile-brand">
               Nivrtti <i lang="hi">निवृत्ति</i>
             </strong>
-            <span>Workspace</span>
-            <ChevronRight size={13} />
+            <span>Public service management</span>
+            <ChevronRight size={13} aria-hidden />
             <b>{item.title}</b>
           </div>
+
           <div className="top-right">
             <span className={"source-pill" + (imported ? " imported" : "")}>
-              <FlaskConical size={14} />
-              {imported ? "Local CSV" : "Synthetic demo"}
+              <FlaskConical size={13} aria-hidden />
+              {imported
+                ? localSource === "voice"
+                  ? "Local audio demo"
+                  : "Local CSV"
+                : "Synthetic demo"}
             </span>
             <span className="avatar" aria-label="Prevention officer">
               PO
             </span>
           </div>
         </header>
+
         <main id="main-content" tabIndex={-1}>
-          <div className="page-intro">
+          <div className="page-header">
             <div>
-              <div className="eyebrow region">
-                <span className="dash" /> MP · Public service management
-              </div>
               <h1 tabIndex={-1} ref={title}>
                 {item.title}
               </h1>
-              <p>{descriptions[view]}</p>
+              <p className="page-subtitle">{descriptions[view]}</p>
+            </div>
+
+            <div className="scope-row">
+              <label className="district">
+                <MapPin size={15} aria-hidden />
+                <select
+                  aria-label="District scope"
+                  value={district}
+                  onChange={(e) => {
+                    setDistrict(e.target.value);
+                    if (clusterId) go(view);
+                  }}
+                >
+                  <option value="">All districts</option>
+                  {DISTRICTS.map((d) => (
+                    <option key={d}>{d}</option>
+                  ))}
+                </select>
+              </label>
+              <span className="date-range">
+                <CalendarDays size={14} aria-hidden />
+                {dateLabel(data.start)} – {dateLabel(data.end, true)}
+              </span>
+              {imported && (
+                <button onClick={() => replaceDataset(null)}>
+                  Return to synthetic demo
+                </button>
+              )}
             </div>
           </div>
-          <div className="scope-row">
-            <label className="district">
-              <MapPin size={15} />
-              <select
-                aria-label="District scope"
-                value={district}
-                onChange={(e) => {
-                  setDistrict(e.target.value);
-                  if (clusterId) go(view);
-                }}
-              >
-                <option value="">All districts</option>
-                {DISTRICTS.map((d) => (
-                  <option key={d}>{d}</option>
-                ))}
-              </select>
-            </label>
-            <span className="date-range">
-              <CalendarDays size={15} />
-              {dateLabel(data.start)} – {dateLabel(data.end, true)}
-            </span>
-            {imported && (
-              <button onClick={() => changeData(null)}>
-                Return to synthetic demo
-              </button>
-            )}
-          </div>
+
           {storageWarning && (
-            <p role="status" className="notice">
+            <p role="status" className="notice warn">
               Browser storage is unavailable. Reviews are kept in memory until
               reload.
             </p>
           )}
+
           {view === "briefing" && <Briefing data={data} />}
+
           {view === "explorer" && (
-            <Explorer data={data} onImport={changeData} />
+            <Explorer
+              data={data}
+              onImport={(rows) => replaceDataset(rows, "csv")}
+              onAddVoiceReport={appendLocalReport}
+            />
           )}
+
           {view === "dna" &&
             (selected ? (
               <ClusterDetail
@@ -258,7 +248,13 @@ export default function Workspace() {
             ) : (
               <section className="panel">
                 <div className="section-head">
-                  <h2>Recurring issue clusters</h2>
+                  <div>
+                    <h2>Recurring issue clusters</h2>
+                    <p className="section-sub">
+                      Select any cluster to inspect Grievance DNA, cited
+                      evidence and contextual assistant hypotheses
+                    </p>
+                  </div>
                   <span className="pill neutral">
                     {data.clusters.length} patterns
                   </span>
@@ -266,6 +262,7 @@ export default function Workspace() {
                 <ClusterTable clusters={data.clusters} />
               </section>
             ))}
+
           {view === "echo" && (
             <Echo
               data={data}
@@ -276,7 +273,15 @@ export default function Workspace() {
               }}
             />
           )}
-          {view === "geography" && <Geography data={data} />}
+
+          {view === "geography" && (
+            <Geography
+              data={data}
+              activeDistrict={district}
+              onFilterDistrict={(d) => setDistrict(d)}
+            />
+          )}
+
           {view === "ledger" && (
             <Ledger
               data={data}
@@ -285,29 +290,30 @@ export default function Workspace() {
                 handoff?.id === selected?.id ? handoff?.assessment : undefined
               }
               reviews={reviews}
-              save={save}
+              save={saveReview}
               local={!imported}
             />
           )}
+
           {view === "trust" && (
             <Trust
               data={data}
               reviews={inScope}
               local={!imported}
-              reset={() => {
-                if (imported) setPrivateReviews([]);
-                else storeReviews([]);
-              }}
+              reset={resetReviews}
             />
           )}
+
           <footer>
             <span>
-              <Database size={14} />
-              {imported ? "Local de-identified CSV" : "Synthetic pilot dataset"}
+              <Database size={14} aria-hidden />
+              {imported
+                ? "Local de-identified session data (tab memory only)"
+                : "Synthetic pilot dataset (seed 181, 384 reports)"}
             </span>
             <span>
-              <ShieldCheck size={14} />
-              Human-reviewed interventions
+              <ShieldCheck size={14} aria-hidden />
+              Human-reviewed interventions · No automated adverse action
             </span>
           </footer>
         </main>
