@@ -1,0 +1,35 @@
+{
+  "name": "nivrtti",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@google/genai": "latest",
+    "next": "^16",
+    "react": "^19",
+    "react-dom": "^19",
+    "lucide-react": "latest",
+    "zod": "^4",
+    "papaparse": "^5"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/papaparse": "^5",
+    "@tailwindcss/postcss": "^4",
+    "tailwindcss": "^4",
+    "typescript": "~5.9.3",
+    "vitest": "^4",
+    "eslint": "^9",
+    "eslint-config-next": "^16",
+    "@playwright/test": "^1"
+  }
+}
